@@ -179,7 +179,7 @@ elseif(!$mybb->user['uid'] && !empty($mybb->cookies['mybbtheme']))
 }
 
 $footer_current_url = htmlspecialchars_decode(
-	get_current_location(false, array('action', 'language', 'theme', 'my_post_key', 'footer_preferences')),
+	get_current_location(false, array('action', 'language', 'theme', 'my_post_key', 'footer_preferences', 'processed')),
 	ENT_QUOTES
 );
 if(isset($_GET['action']) && is_string($_GET['action']))
