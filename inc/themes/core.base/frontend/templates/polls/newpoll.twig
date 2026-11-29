@@ -9,7 +9,7 @@
         <header class="page-header">
             <h1 class="title title--page">{{ lang.post_new_poll }}</h1>
         </header>
-        <form action="polls.php" method="post">
+        <form action="polls.php?action=newpoll&amp;tid={{ thread.tid }}" method="post">
             <input type="hidden" name="my_post_key" value="{{ mybb.post_code }}" />
             <div class="block block--form form">
                 <section class="section section--form section--has-title">
