@@ -147,7 +147,8 @@ var MyBB = {
 				var closeButton = modal.find('.close-modal');
 				if (closeButton.length)
 				{
-					closeButton.attr('aria-label', lang.close).attr('title', lang.close);
+					var closeText = closeButton.text();
+					closeButton.attr('aria-label', closeText).attr('title', closeText);
 					closeButton.find('.close-modal__icon').attr('aria-hidden', 'true');
 				}
 				$(buttons[0]).trigger('focus');
