@@ -79,7 +79,7 @@
         }
 
         &__text {
-            display: none;
+            @include visually-hidden;
         }
     }
 }
