@@ -386,14 +386,17 @@ if(!$mybb->input['action'])
 	}
 	// Build the base URL for pagination links
 	$url = 'index.php?module=tools-warninglog';
-	if(is_array($mybb->input['filter']) && count($mybb->input['filter']))
-	{
-		foreach($mybb->input['filter'] as $field => $value)
-		{
-			$value = urlencode($value);
-			$url .= "&amp;filter[{$field}]={$value}";
-		}
-	}
+
+    if(is_array($mybb->input['filter']) && count($mybb->input['filter']))
+    {
+        foreach($mybb->input['filter'] as $field => $value)
+        {
+            $field = urlencode($field);
+            $value = urlencode($value);
+
+            $url .= "&amp;filter[{$field}]={$value}";
+        }
+     }
 
 	// The actual query
 	$sql = "
