@@ -15,7 +15,7 @@
                <section class="section section--form">
                    <div class="row row--form field">
                        <h3 class="field__name"><label for="email">{{ lang.email_address }}</label></h3>
-                       <input type="text" class="textbox" name="email" id="email" value="{{ email }}" />
+                       <input type="text" class="textbox" name="email" id="email" autocomplete="email" inputmode="email" value="{{ email }}" />
                    </div>
                </section>
                {{ captcha|raw }}
