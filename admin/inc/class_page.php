@@ -490,10 +490,10 @@ EOF;
 
 			<div class="label"{$login_label_width}><label for="username">{$lang_username}</label></div>
 
-			<div class="field"><input type="text" name="username" id="username" class="text_input initial_focus" /></div>
+			<div class="field"><input type="text" name="username" id="username" autocomplete="username" class="text_input initial_focus" /></div>
 
 			<div class="label"{$login_label_width}><label for="password">{$lang->password}</label></div>
-			<div class="field"><input type="password" name="password" id="password" class="text_input" /></div>
+			<div class="field"><input type="password" name="password" id="password" autocomplete="current-password" class="text_input" /></div>
             {$secret_pin}
 		</div>
 		<p class="submit">
@@ -571,7 +571,7 @@ EOF;
 		<form method="post" action="index.php{$query_string}">
 		<div class="form_container">
 			<div class="label"><label for="code">{$lang->my2fa_label}</label></div>
-			<div class="field"><input type="text" name="code" id="code" class="text_input initial_focus" /></div>
+			<div class="field"><input type="text" name="code" id="code" autocomplete="one-time-code" class="text_input initial_focus" /></div>
 		</div>
 		<p class="submit">
 			<input type="submit" value="{$lang->login}" />
@@ -694,7 +694,7 @@ EOF;
 
 			<div class="label"{$login_label_width}><label for="username">{$lang_username}</label></div>
 
-			<div class="field"><input type="text" name="username" id="username" class="text_input initial_focus" /></div>
+			<div class="field"><input type="text" name="username" id="username" autocomplete="username" class="text_input initial_focus" /></div>
 
 			<div class="label"{$login_label_width}><label for="token">{$lang->unlock_token}</label></div>
 			<div class="field"><input type="text" name="token" id="token" class="text_input" /></div>

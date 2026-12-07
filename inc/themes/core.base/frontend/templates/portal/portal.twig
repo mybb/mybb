@@ -41,11 +41,11 @@
                                 <div class="row row--form">{{ lang.guest_welcome_registration|raw }}</div>
                                 <div class="row row--form field">
                                     <h3 class="field__name"><label for="portal_username">{{ portal.username }}</label></h3>
-                                    <input type="text" class="textbox" name="username" id="portal_username" value="" />
+                                    <input type="text" class="textbox" name="username" id="portal_username" autocomplete="username" value="" />
                                 </div>
                                 <div class="row row--form field">
                                     <h3 class="field__name"><label for="portal_password">{{ lang.password }}</label></h3>
-                                    <input type="password" class="textbox" name="password" id="portal_password" value="" />
+                                    <input type="password" class="textbox" name="password" id="portal_password" autocomplete="current-password" value="" />
                                 </div>
                                 <div class="row row--form field">
                                     <p class="option-field option-field--compact"><label title="{{ lang.remember_me_desc }}"><input type="checkbox" class="checkbox" name="remember" value="yes" /> {{ lang.remember_me }}</label></p>
