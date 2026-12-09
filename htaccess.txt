@@ -23,6 +23,9 @@ Options -MultiViews +FollowSymlinks -Indexes
 <IfModule mod_rewrite.c>
 	RewriteEngine on
 
+	# https://www.w3.org/TR/change-password-url/
+	RewriteRule ^\.well-known/change-password$ /usercp.php?action=password [R=302,L]
+
     # Redirect old archive query URLs
     RewriteCond %{REQUEST_URI} ^/archive/index\.php$ [NC]
     RewriteCond %{QUERY_STRING} ^thread-(\d+)\.html$ [NC]
