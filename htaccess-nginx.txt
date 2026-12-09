@@ -13,6 +13,11 @@ location ~ /inc/ {
     internal;
 }
 
+# https://www.w3.org/TR/change-password-url/
+location = /.well-known/change-password {
+    return 302 $scheme://$http_host/usercp.php?action=password;
+}
+
 location = /archive/index.php {
     if ($args ~* "^thread-(\d+)\.html$") {
         #return 301 $scheme://$http_host/showthread.php?tid=$1; # if not using friendly URLs
