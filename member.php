@@ -2021,7 +2021,7 @@ if($mybb->input['action'] == "viewnotes")
 		error_no_permission();
 	}
 
-	$user['username'] = htmlspecialchars_uni($user['username']);
+	$user['usernotes'] = nl2br($user['usernotes']);
 	$lang->view_notes_for = $lang->sprintf($lang->view_notes_for, $user['username']);
 
 	$user['usernotes'] = nl2br(htmlspecialchars_uni($user['usernotes']));
