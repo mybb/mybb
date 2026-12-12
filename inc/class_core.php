@@ -14,14 +14,14 @@ class MyBB {
 	 *
 	 * @var string
 	 */
-	public $version = "1.8.41";
+	public $version = "1.8.42";
 
 	/**
 	 * The version code of MyBB we're running.
 	 *
 	 * @var integer
 	 */
-	public $version_code = 1841;
+	public $version_code = 1842;
 
 	/**
 	 * The current working directory.
