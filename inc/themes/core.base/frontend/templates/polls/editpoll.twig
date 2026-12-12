@@ -27,7 +27,7 @@
             <input type="hidden" name="action" value="do_deletepoll" />
             <input type="hidden" name="tid" value="{{ poll.tid }}" />
         </form>
-        <form action="polls.php" method="post">
+        <form action="polls.php?action=editpoll&amp;pid={{ poll.pid }}" method="post">
             <input type="hidden" name="my_post_key" value="{{ mybb.post_code }}" />
             <div class="block block--form form">
                 <section class="section section--form section--has-title">

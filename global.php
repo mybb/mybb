@@ -61,6 +61,11 @@ $mybb->user['ismoderator'] = is_moderator(0, '', $mybb->user['uid']);
 // Set our POST validation code here
 $mybb->post_code = generate_post_check();
 
+// Footer preference forms are handled globally before page-specific actions.
+$footer_preference_request = $mybb->request_method === 'post'
+	&& isset($_POST['footer_preferences'])
+	&& $_POST['footer_preferences'] === '1';
+
 // Set and load the language
 if(isset($mybb->input['language']) && $lang->language_exists($mybb->get_input('language')) && verify_post_check($mybb->get_input('my_post_key'), true))
 {
@@ -99,6 +104,14 @@ else
 $lang->set_language($mybb->settings['bblanguage']);
 $lang->load('global');
 $lang->load('messages');
+
+if($footer_preference_request && !verify_post_check($mybb->get_input('my_post_key'), true))
+{
+	http_response_code(403);
+	header("Content-Type: text/plain; charset={$lang->settings['charset']}");
+	echo $lang->invalid_post_code;
+	exit;
+}
 
 // Wipe lockout cookie if enough time has passed
 if(isset($mybb->cookies['lockoutexpiry']) && $mybb->cookies['lockoutexpiry'] < TIME_NOW)
@@ -163,6 +176,21 @@ if(isset($mybb->input['theme']) && verify_post_check($mybb->get_input('my_post_k
 elseif(!$mybb->user['uid'] && !empty($mybb->cookies['mybbtheme']))
 {
 	$mybb->user['style'] = (int)$mybb->cookies['mybbtheme'];
+}
+
+$footer_current_url = htmlspecialchars_decode(
+	get_current_location(false, array('action', 'language', 'theme', 'my_post_key', 'footer_preferences', 'processed')),
+	ENT_QUOTES
+);
+if(isset($_GET['action']) && is_string($_GET['action']))
+{
+	$footer_current_url .= (strpos($footer_current_url, '?') === false ? '?' : '&').http_build_query(array('action' => $_GET['action']));
+}
+
+if($footer_preference_request)
+{
+	header("Location: {$footer_current_url}", true, 303);
+	exit;
 }
 
 // This user has a custom theme set in their profile
@@ -734,7 +762,7 @@ if($mybb->settings['showlanguageselect'] != 0)
 
 	if(count($mybb->settings['footer']['langselect']['options']) > 1)
 	{
-		$mybb->settings['footer']['langselect']['current_url'] = get_current_location(true, 'language');
+		$mybb->settings['footer']['langselect']['current_url'] = $footer_current_url;
 	}
 }
 
@@ -745,7 +773,7 @@ if($mybb->settings['showthemeselect'] != 0)
 
 	if(!empty($mybb->settings['footer']['themeselect']['options']))
 	{
-		$mybb->settings['footer']['themeselect']['current_url'] = get_current_location(true, 'theme');
+		$mybb->settings['footer']['themeselect']['current_url'] = $footer_current_url;
 	}
 }
 
