@@ -1844,6 +1844,7 @@ function check_forum_password($fid, $pid=0, $return=false)
 	global $mybb, $header, $footer, $headerinclude, $theme, $templates, $lang, $forum_cache;
 
 	$showform = true;
+	$pwnote = '';
 
 	if(!is_array($forum_cache))
 	{
