@@ -168,6 +168,18 @@ class errorHandler {
 	 */
 	function exception_callback(Throwable $exception): void
 	{
+		$exception_chain = $this->get_exception_chain($exception);
+
+		if (
+			str_starts_with(
+				$exception->getMessage(),
+				'An exception has been thrown during the rendering of a template',
+			) &&
+			$exception->getPrevious()
+		) {
+			$exception = $exception->getPrevious();
+		}
+
 		if ($exception instanceof DbException)
 		{
 			$this->error(
@@ -178,28 +190,46 @@ class errorHandler {
 					'query' => $exception->getQuery(),
 				),
 				trace: $exception->getTrace(),
+				exception_chain: $exception_chain,
 			);
 		}
 		else
 		{
-			if (
-				str_starts_with(
-					$exception->getMessage(),
-					'An exception has been thrown during the rendering of a template',
-				) &&
-				$exception->getPrevious()
-			) {
-				$exception = $exception->getPrevious();
-			}
-
 			$this->error(
 				MYBB_UNCAUGHT_EXCEPTION,
 				$exception::class.': '.$exception->getMessage(),
 				$exception->getFile(),
 				$exception->getLine(),
 				trace: $exception->getTrace(),
+				exception_chain: $exception_chain,
 			);
 		}
+	}
+
+	/**
+	 * Lists an exception and the exceptions that caused it, outermost first.
+	 *
+	 * @param Throwable $exception The outermost exception
+	 * @return string One line per exception, or an empty string if there is no previous exception
+	 */
+	private function get_exception_chain(Throwable $exception): string
+	{
+		if(!$exception->getPrevious())
+		{
+			return '';
+		}
+
+		$lines = array();
+		$index = 0;
+		while($exception)
+		{
+			$file = str_replace(MYBB_ROOT, "", $exception->getFile());
+			$lines[] = "#{$index} ".$exception::class.': '.$exception->getMessage()." ({$file}:{$exception->getLine()})";
+			$index++;
+			$exception = $exception->getPrevious();
+		}
+
+		return implode("\n", $lines);
 	}
 
 	/**
@@ -211,9 +241,10 @@ class errorHandler {
 	 * @param integer $line The error line
 	 * @param boolean $allow_output Whether or not output is permitted
 	 * @param ?array $trace The stack trace
+	 * @param string $exception_chain The list of chained exceptions, if any
 	 * @return boolean True if parsing was a success, otherwise assume a error
 	 */
-	function error($type, $message, $file=null, $line=0, $allow_output=true, $trace=null)
+	function error($type, $message, $file=null, $line=0, $allow_output=true, $trace=null, $exception_chain='')
 	{
 		global $mybb;
 
@@ -260,13 +291,13 @@ class errorHandler {
 		// Saving error to log file.
 		if($this->errorlogmedium == "log" || $this->errorlogmedium == "both")
 		{
-			$this->log_error($type, $message, $file, $line, trace: $trace);
+			$this->log_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
 		}
 
 		// Are we emailing the Admin a copy?
 		if($this->errorlogmedium == "mail" || $this->errorlogmedium == "both")
 		{
-			$this->email_error($type, $message, $file, $line, trace: $trace);
+			$this->email_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
 		}
 
 		if($allow_output === true)
@@ -274,12 +305,12 @@ class errorHandler {
 			// SQL Error
 			if($type == MYBB_SQL)
 			{
-				$this->output_error($type, $message, $file, $line, trace: $trace);
+				$this->output_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
 			}
 			// PHP Error/Exception
 			elseif(strpos(strtolower($this->error_types[$type]), 'warning') === false)
 			{
-				$this->output_error($type, $message, $file, $line, trace: $trace);
+				$this->output_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
 			}
 			// PHP Warning
 			elseif(in_array($this->errortypemedium, array('warning', 'both')))
@@ -364,8 +395,9 @@ class errorHandler {
 	 * @param string $file Warning file
 	 * @param integer $line Warning line
 	 * @param ?array $trace The stack trace
+	 * @param string $exception_chain The list of chained exceptions, if any
 	 */
-	function log_error($type, $message, $file, $line, $trace=null)
+	function log_error($type, $message, $file, $line, $trace=null, $exception_chain='')
 	{
 		global $mybb;
 
@@ -376,6 +408,14 @@ class errorHandler {
 
 		// Do not log something that might be executable
 		$message = str_replace('<?', '< ?', $message);
+
+		$chain = '';
+
+		if($exception_chain !== '')
+		{
+			$exception_chain = str_replace('<?', '< ?', $exception_chain);
+			$chain = "\t<exception_chain>{$exception_chain}</exception_chain>\n";
+		}
 
 		$back_trace = $this->generate_backtrace(false, 2, trace: $trace);
 
@@ -391,6 +431,7 @@ class errorHandler {
 		$error_data .= "\t<type>".$type."</type>\n";
 		$error_data .= "\t<friendly_type>".$this->error_types[$type]."</friendly_type>\n";
 		$error_data .= "\t<message>".$message."</message>\n";
+		$error_data .= $chain;
 		$error_data .= $back_trace;
 		$error_data .= "</error>\n\n";
 
@@ -415,9 +456,10 @@ class errorHandler {
 	 * @param string $file Warning file
 	 * @param integer $line Warning line
 	 * @param ?array $trace The stack trace
+	 * @param string $exception_chain The list of chained exceptions, if any
 	 * @return bool returns false if no admin email is set
 	 */
-	function email_error($type, $message, $file, $line, $trace=null)
+	function email_error($type, $message, $file, $line, $trace=null, $exception_chain='')
 	{
 		global $mybb;
 
@@ -429,6 +471,13 @@ class errorHandler {
 		if($type == MYBB_SQL)
 		{
 			$message = "SQL Error: {$message['error_no']} - {$message['error']}\nQuery: {$message['query']}";
+		}
+
+		$chain = '';
+
+		if($exception_chain !== '')
+		{
+			$chain = "\nException Chain:\n{$exception_chain}";
 		}
 
 		$trace = $this->generate_backtrace(false, trace: $trace);
@@ -443,7 +492,7 @@ class errorHandler {
 			$back_trace = '';
 		}
 
-		$message = "Your copy of MyBB running on {$mybb->settings['bbname']} ({$mybb->settings['bburl']}) has experienced an error. Details of the error include:\n---\nType: $type\nFile: $file (Line no. $line)\nMessage\n$message{$back_trace}";
+		$message = "Your copy of MyBB running on {$mybb->settings['bbname']} ({$mybb->settings['bburl']}) has experienced an error. Details of the error include:\n---\nType: $type\nFile: $file (Line no. $line)\nMessage\n$message{$chain}{$back_trace}";
 
 		@my_mail($mybb->settings['adminemail'], "MyBB error on {$mybb->settings['bbname']}", $message, $mybb->settings['adminemail']);
 
@@ -456,8 +505,9 @@ class errorHandler {
 	 * @param string $file
 	 * @param int $line
 	 * @param ?array $trace The stack trace
+	 * @param string $exception_chain The list of chained exceptions, if any
 	 */
-	function output_error($type, $message, $file, $line, $trace=null)
+	function output_error($type, $message, $file, $line, $trace=null, $exception_chain='')
 	{
 		global $mybb, $parser, $lang;
 
@@ -528,6 +578,11 @@ class errorHandler {
 						$data['Code'] = $code;
 					}
 				}
+			}
+
+			if($exception_chain !== '')
+			{
+				$data['Exception Chain'] = $exception_chain;
 			}
 
 			if(!in_array($type, $this->mybb_error_types))
@@ -623,7 +678,11 @@ class errorHandler {
 
 				foreach($data as $key => $value)
 				{
-					if(!in_array($key, ['Installation State', 'Code', 'Backtrace']))
+					if($key === 'Exception Chain')
+					{
+						$value = nl2br(htmlspecialchars_uni($value));
+					}
+					elseif(!in_array($key, ['Installation State', 'Code', 'Backtrace']))
 					{
 						$value = htmlspecialchars_uni($value);
 					}
