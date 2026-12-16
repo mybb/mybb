@@ -507,10 +507,10 @@ abstract class AbstractPdoDbDriver implements DB_Base
 				break;
 		}
 
-		$hash = spl_object_hash($query);
+		$id = spl_object_id($query);
 
-		if (isset($this->resultSeekPositions[$hash])) {
-			return $query->fetch($resultType, PDO::FETCH_ORI_ABS, $this->resultSeekPositions[$hash]);
+		if (isset($this->resultSeekPositions[$id])) {
+			return $query->fetch($resultType, PDO::FETCH_ORI_ABS, $this->resultSeekPositions[$id]);
 		}
 
 		return $query->fetch($resultType);
@@ -560,10 +560,10 @@ abstract class AbstractPdoDbDriver implements DB_Base
 			return false;
 		}
 
-		$hash = spl_object_hash($query);
+		$id = spl_object_id($query);
 
 		// NOTE: PDO numbers rows from 1, but all other drivers are 0 based. We add 1 to the row number for compatibility
-		$this->resultSeekPositions[$hash] = ((int) $row) + 1;
+		$this->resultSeekPositions[$id] = ((int) $row) + 1;
 
 		return true;
 	}

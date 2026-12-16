@@ -27,7 +27,7 @@ class dbpdoEngine
 	/**
 	 * Array used to seek through result sets. This is used when using the `fetch_field` method with a row specified.
 	 *
-	 * @var array Array keyed by object hashes for {@see PDOStatement} instances.
+	 * @var array Array keyed by object IDs for {@see PDOStatement} instances.
 	 */
 	private $seek_array = array();
 
@@ -101,11 +101,11 @@ class dbpdoEngine
 				break;
 		}
 
-		$hash = spl_object_hash($query);
+		$id = spl_object_id($query);
 
-		if(isset($this->seek_array[$hash]))
+		if(isset($this->seek_array[$id]))
 		{
-			$array = $query->fetch($resulttype, $this->seek_array[$hash]['offset'], $this->seek_array[$hash]['row']);
+			$array = $query->fetch($resulttype, $this->seek_array[$id]['offset'], $this->seek_array[$id]['row']);
 		}
 		else
 		{
@@ -123,9 +123,9 @@ class dbpdoEngine
 	 */
 	public function seek($query, $row)
 	{
-		$hash = spl_object_hash($query);
+		$id = spl_object_id($query);
 
-		$this->seek_array[$hash] = array('offset' => PDO::FETCH_ORI_ABS, 'row' => $row);
+		$this->seek_array[$id] = array('offset' => PDO::FETCH_ORI_ABS, 'row' => $row);
 	}
 
 	/**
