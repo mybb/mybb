@@ -625,11 +625,11 @@ class DB_MySQLi implements DB_Base
 		// Execute on master server to ensure if we've just created a table that we get the correct result
 		if(version_compare($this->get_version(), '5.0.2', '>='))
 		{
-			$query = $this->query("SHOW FULL TABLES FROM `".$this->database."` WHERE table_type = 'BASE TABLE' AND `Tables_in_".$this->database."` = '{$this->table_prefix}$table'");
+			$query = $this->write_query("SHOW FULL TABLES FROM `".$this->database."` WHERE table_type = 'BASE TABLE' AND `Tables_in_".$this->database."` = '{$this->table_prefix}$table'");
 		}
 		else
 		{
-			$query = $this->query("SHOW TABLES LIKE '{$this->table_prefix}$table'");
+			$query = $this->write_query("SHOW TABLES LIKE '{$this->table_prefix}$table'");
 		}
 
 		$exists = $this->num_rows($query);
