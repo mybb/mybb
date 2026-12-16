@@ -93,11 +93,11 @@ class HookManager
                 return sprintf('%s::%s', $function[0], $function[1]);
             }
 
-            return sprintf('%s->%s', spl_object_hash($function[0]), $function[1]);
+            return sprintf('%s->%s', spl_object_id($function[0]), $function[1]);
         } elseif (is_object($function) && $function instanceof \Closure) {
             // Closure
 
-            return spl_object_hash($function);
+            return (string)spl_object_id($function);
         } elseif (is_string($function)) {
             // Function name string
 

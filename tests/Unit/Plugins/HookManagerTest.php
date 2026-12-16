@@ -295,4 +295,48 @@ final class HookManagerTest extends TestCase
         $this->assertEquals('hello', $y);
         $this->assertEmpty($plugins->getCurrentHook());
     }
+
+    public function testAddHookWithSameMethodOfDifferentInstances()
+    {
+        $hookName = 'plugin_system_test_test_addHook_same_method_different_instances';
+        $plugins = new HookManager();
+        $class = new class {
+            public int $runs = 0;
+
+            public function test()
+            {
+                $this->runs++;
+            }
+        };
+        $first = new $class();
+        $second = new $class();
+        $this->assertTrue($plugins->addHook($hookName, [$first, 'test']));
+        $this->assertTrue($plugins->addHook($hookName, [$second, 'test']));
+        $this->assertFalse($plugins->addHook($hookName, [$first, 'test']));
+        $plugins->runHooks($hookName);
+        $this->assertSame(1, $first->runs);
+        $this->assertSame(1, $second->runs);
+    }
+
+    public function testRemoveHookWithClassMethodKeepsOtherInstances()
+    {
+        $hookName = 'plugin_system_test_test_removeHook_class_method_other_instances';
+        $plugins = new HookManager();
+        $class = new class {
+            public int $runs = 0;
+
+            public function test()
+            {
+                $this->runs++;
+            }
+        };
+        $first = new $class();
+        $second = new $class();
+        $this->assertTrue($plugins->addHook($hookName, [$first, 'test']));
+        $this->assertTrue($plugins->addHook($hookName, [$second, 'test']));
+        $this->assertTrue($plugins->removeHook($hookName, [$first, 'test']));
+        $plugins->runHooks($hookName);
+        $this->assertSame(0, $first->runs);
+        $this->assertSame(1, $second->runs);
+    }
 }
