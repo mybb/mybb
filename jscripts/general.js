@@ -110,7 +110,7 @@ var MyBB = {
 
 	prompt: function(message, options)
 	{
-		var defaults = { fadeDuration: 250, zIndex: (typeof modal_zindex !== 'undefined' ? modal_zindex : 9999) };
+		var defaults = { fadeDuration: 250, closeText: (typeof modal_close !== 'undefined' ? modal_close : 'Close'), zIndex: (typeof modal_zindex !== 'undefined' ? modal_zindex : 9999) };
 		var buttonsText = '', title = '';
 
 		for (var i in options.buttons)
@@ -144,6 +144,13 @@ var MyBB = {
 		{
 			modal.on($.modal.OPEN, function()
 			{
+				var closeButton = modal.find('.close-modal');
+				if (closeButton.length)
+				{
+					var closeText = closeButton.text();
+					closeButton.attr('aria-label', closeText).attr('title', closeText);
+					closeButton.find('.close-modal__icon').attr('aria-hidden', 'true');
+				}
 				$(buttons[0]).trigger('focus');
 			});
 		}

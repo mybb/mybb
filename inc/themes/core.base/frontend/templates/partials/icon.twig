@@ -1,1 +1,1 @@
-<i class="{{ class ?? '' }} fas fa-{{ icon }}"{% if title is defined %} title="{{ title }}"{% endif %}></i>
+<i class="{{ class ?? '' }} fas fa-{{ icon }}"{% if title is defined %} title="{{ title }}"{% endif %}{% if aria_hidden is defined %} aria-hidden="{{ aria_hidden }}"{% endif %}></i>
