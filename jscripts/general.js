@@ -127,7 +127,7 @@ var MyBB = {
 		}
 
 		var html = templates.modal.replace('__buttons__', buttonsText).replace('__message__', message).replace('__title__', title);
-		var modal = $(html);
+		var modal = $(html).hide();
 		modal.modal($.extend(defaults, options));
 		var buttons = modal.find('.modal_buttons > .button');
 		buttons.on('click', function(e)
