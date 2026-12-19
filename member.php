@@ -2599,7 +2599,9 @@ if($mybb->input['action'] == "profile")
 		}
 	}
 
+	$memprofile['ppd'] = $ppd;
 	$memprofile['post_percent'] = $post_percent;
+	$memprofile['tpd'] = $tpd;
 	$memprofile['thread_percent'] = $thread_percent;
 
 	$memprofile['formattedname'] = format_name($memprofile['username'], $memprofile['usergroup'], $memprofile['displaygroup']);
