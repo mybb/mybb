@@ -87,9 +87,9 @@ class MysqlPdoDbDriver extends AbstractPdoDbDriver
 	{
 		// Execute on master server to ensure if we've just created a table that we get the correct result
 		if (version_compare($this->get_version(), '5.0.2', '>=')) {
-			$query = $this->query("SHOW FULL TABLES FROM `{$this->database}` WHERE table_type = 'BASE TABLE' AND `Tables_in_{$this->database}` = '{$this->table_prefix}{$table}'");
+			$query = $this->write_query("SHOW FULL TABLES FROM `{$this->database}` WHERE table_type = 'BASE TABLE' AND `Tables_in_{$this->database}` = '{$this->table_prefix}{$table}'");
 		} else {
-			$query = $this->query("SHOW TABLES LIKE '{$this->table_prefix}{$table}'");
+			$query = $this->write_query("SHOW TABLES LIKE '{$this->table_prefix}{$table}'");
 		}
 
 		$count = 0;

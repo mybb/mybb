@@ -240,7 +240,7 @@ if($mybb->input['action'] == "backup")
 			{
 				if($db->engine == 'mysqli')
 				{
-					$query = mysqli_query($db->read_link, "SELECT * FROM {$db->table_prefix}{$table}", MYSQLI_USE_RESULT);
+					$query = mysqli_query($db->write_link, "SELECT * FROM {$db->table_prefix}{$table}", MYSQLI_USE_RESULT);
 				}
 				else
 				{
@@ -263,11 +263,11 @@ if($mybb->input['action'] == "backup")
 							{
 								if(!empty($binary_fields_prefixed[$table][$field]))
 								{
-									$insert .= $comma."X'".mysqli_real_escape_string($db->read_link, bin2hex($row[$field]))."'";
+									$insert .= $comma."X'".mysqli_real_escape_string($db->write_link, bin2hex($row[$field]))."'";
 								}
 								else
 								{
-									$insert .= $comma."'".mysqli_real_escape_string($db->read_link, $row[$field])."'";
+									$insert .= $comma."'".mysqli_real_escape_string($db->write_link, $row[$field])."'";
 								}
 							}
 							else
