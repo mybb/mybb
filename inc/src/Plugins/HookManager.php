@@ -97,7 +97,7 @@ class HookManager
         } elseif (is_object($function) && $function instanceof \Closure) {
             // Closure
 
-            return (string)spl_object_id($function);
+            return '#' . spl_object_id($function);
         } elseif (is_string($function)) {
             // Function name string
 

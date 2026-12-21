@@ -94,7 +94,7 @@ class pluginSystem
 		else if(is_object($function) && $function instanceof \Closure)
 		{
 			// Closure
-			$functionId = spl_object_id($function);
+			$functionId = '#' . spl_object_id($function);
 
 			// Check to see if we already have this hook running at this priority
 			if(!empty($this->hooks[$hook][$priority][$functionId]) && is_array($this->hooks[$hook][$priority][$functionId]))
@@ -269,7 +269,7 @@ class pluginSystem
 		else if(is_object($function) && $function instanceof \Closure)
 		{
 			// Closure
-			$functionId = spl_object_id($function);
+			$functionId = '#' . spl_object_id($function);
 
 			// Check to see if we don't already have this hook running at this priority
 			if(!isset($this->hooks[$hook][$priority][$functionId]))
