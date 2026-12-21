@@ -35,15 +35,16 @@ class ErrorHandlerTest extends TestCase
                 $file = null,
                 $line = 0,
                 $allow_output = true,
-                $trace = null,
-                $exception_chain = ''
+                $trace = null
             ) {
+                $reader = \Closure::bind(fn () => $this->exception_chain, $this, \errorHandler::class);
+
                 $this->calls[] = [
                     'type' => $type,
                     'message' => $message,
                     'file' => $file,
                     'line' => $line,
-                    'chain' => $exception_chain,
+                    'chain' => $reader(),
                 ];
 
                 return true;
@@ -149,28 +150,113 @@ class ErrorHandlerTest extends TestCase
         $this->assertStringContainsString('#1 DbException: no such table', $call['chain']);
     }
 
+    private function createLoggingHandler(): \errorHandler
+    {
+        return new class extends \errorHandler {
+            public function __construct()
+            {
+                // Do not install the global error and exception handlers.
+            }
+
+            public function error($type, $message, $file = null, $line = 0, $allow_output = true, $trace = null)
+            {
+                $this->log_error($type, $message, $file, $line, trace: []);
+
+                return true;
+            }
+        };
+    }
+
     public function testExceptionChainIsLogged(): void
     {
-        $handler = $this->createHandler();
+        $handler = $this->createLoggingHandler();
         $handler->errorloglocation = tempnam(sys_get_temp_dir(), 'mybb');
 
         try {
-            $handler->log_error(
-                MYBB_UNCAUGHT_EXCEPTION,
-                'outer',
-                'file.php',
-                1,
-                trace: [],
-                exception_chain: "#0 outer\n#1 <?php inner",
-            );
-            $handler->log_error(MYBB_UNCAUGHT_EXCEPTION, 'single', 'file.php', 1, trace: []);
+            $handler->exception_callback(new \RuntimeException('outer', 0, new \LogicException('<?php inner')));
+            $handler->exception_callback(new \LogicException('single'));
 
             $log = file_get_contents($handler->errorloglocation);
         } finally {
             unlink($handler->errorloglocation);
         }
 
-        $this->assertStringContainsString("<exception_chain>#0 outer\n#1 < ?php inner</exception_chain>", $log);
+        $this->assertStringContainsString('#1 LogicException: < ?php inner', $log);
         $this->assertSame(1, substr_count($log, '<exception_chain>'));
+    }
+
+    public function testChainIsRestoredAfterFailure(): void
+    {
+        $handler = new class extends \errorHandler {
+            public function __construct()
+            {
+            }
+
+            public function error($type, $message, $file = null, $line = 0, $allow_output = true, $trace = null)
+            {
+                throw new \RuntimeException('error() failed');
+            }
+
+            public function chain(): string
+            {
+                return $this->exception_chain;
+            }
+        };
+
+        try {
+            $handler->exception_callback(new \RuntimeException('a', 0, new \LogicException('b')));
+            $this->fail('Expected exception');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('error() failed', $e->getMessage());
+        }
+
+        $this->assertSame('', (\Closure::bind(fn () => $this->exception_chain, $handler, \errorHandler::class))());
+    }
+
+    public function testSubclassWithOriginalSignaturesStillWorks(): void
+    {
+        $handler = new class extends \errorHandler {
+            public array $seen = [];
+
+            public function __construct()
+            {
+            }
+
+            public function error($type, $message, $file = null, $line = 0, $allow_output = true, $trace = null)
+            {
+                $this->seen[] = 'error';
+
+                return parent::error($type, $message, $file, $line, $allow_output, $trace);
+            }
+
+            public function log_error($type, $message, $file, $line, $trace = null)
+            {
+                $this->seen[] = 'log_error';
+            }
+
+            public function email_error($type, $message, $file, $line, $trace = null)
+            {
+                $this->seen[] = 'email_error';
+            }
+
+            public function output_error($type, $message, $file, $line, $trace = null)
+            {
+                $this->seen[] = 'output_error';
+            }
+        };
+
+        global $mybb;
+        $previous = $mybb ?? null;
+        $mybb = new \stdClass();
+        $mybb->settings = ['errorlogmedium' => 'both'];
+
+        try {
+            $handler->errorlogmedium = 'both';
+            $handler->exception_callback(new \RuntimeException('outer', 0, new \LogicException('inner')));
+        } finally {
+            $mybb = $previous;
+        }
+
+        $this->assertSame(['error', 'log_error', 'email_error', 'output_error'], $handler->seen);
     }
 }

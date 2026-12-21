@@ -45,6 +45,13 @@ if(!defined("E_USER_DEPRECATED"))
 class errorHandler {
 
 	/**
+	 * The chain of exceptions being reported, if any
+	 *
+	 * @var string
+	 */
+	private $exception_chain = '';
+
+	/**
 	 * Array of all of the error types
 	 *
 	 * @var array
@@ -168,8 +175,24 @@ class errorHandler {
 	 */
 	function exception_callback(Throwable $exception): void
 	{
-		$exception_chain = $this->get_exception_chain($exception);
+		$previous_chain = $this->exception_chain;
+		$this->exception_chain = $this->get_exception_chain($exception);
 
+		try
+		{
+			$this->handle_exception($exception);
+		}
+		finally
+		{
+			$this->exception_chain = $previous_chain;
+		}
+	}
+
+	/**
+	 * Reports an exception through error().
+	 */
+	private function handle_exception(Throwable $exception): void
+	{
 		if (
 			str_starts_with(
 				$exception->getMessage(),
@@ -190,7 +213,6 @@ class errorHandler {
 					'query' => $exception->getQuery(),
 				),
 				trace: $exception->getTrace(),
-				exception_chain: $exception_chain,
 			);
 		}
 		else
@@ -201,7 +223,6 @@ class errorHandler {
 				$exception->getFile(),
 				$exception->getLine(),
 				trace: $exception->getTrace(),
-				exception_chain: $exception_chain,
 			);
 		}
 	}
@@ -241,10 +262,9 @@ class errorHandler {
 	 * @param integer $line The error line
 	 * @param boolean $allow_output Whether or not output is permitted
 	 * @param ?array $trace The stack trace
-	 * @param string $exception_chain The list of chained exceptions, if any
 	 * @return boolean True if parsing was a success, otherwise assume a error
 	 */
-	function error($type, $message, $file=null, $line=0, $allow_output=true, $trace=null, $exception_chain='')
+	function error($type, $message, $file=null, $line=0, $allow_output=true, $trace=null)
 	{
 		global $mybb;
 
@@ -291,13 +311,13 @@ class errorHandler {
 		// Saving error to log file.
 		if($this->errorlogmedium == "log" || $this->errorlogmedium == "both")
 		{
-			$this->log_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
+			$this->log_error($type, $message, $file, $line, trace: $trace);
 		}
 
 		// Are we emailing the Admin a copy?
 		if($this->errorlogmedium == "mail" || $this->errorlogmedium == "both")
 		{
-			$this->email_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
+			$this->email_error($type, $message, $file, $line, trace: $trace);
 		}
 
 		if($allow_output === true)
@@ -305,12 +325,12 @@ class errorHandler {
 			// SQL Error
 			if($type == MYBB_SQL)
 			{
-				$this->output_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
+				$this->output_error($type, $message, $file, $line, trace: $trace);
 			}
 			// PHP Error/Exception
 			elseif(strpos(strtolower($this->error_types[$type]), 'warning') === false)
 			{
-				$this->output_error($type, $message, $file, $line, trace: $trace, exception_chain: $exception_chain);
+				$this->output_error($type, $message, $file, $line, trace: $trace);
 			}
 			// PHP Warning
 			elseif(in_array($this->errortypemedium, array('warning', 'both')))
@@ -395,9 +415,8 @@ class errorHandler {
 	 * @param string $file Warning file
 	 * @param integer $line Warning line
 	 * @param ?array $trace The stack trace
-	 * @param string $exception_chain The list of chained exceptions, if any
 	 */
-	function log_error($type, $message, $file, $line, $trace=null, $exception_chain='')
+	function log_error($type, $message, $file, $line, $trace=null)
 	{
 		global $mybb;
 
@@ -411,9 +430,9 @@ class errorHandler {
 
 		$chain = '';
 
-		if($exception_chain !== '')
+		if($this->exception_chain !== '')
 		{
-			$exception_chain = str_replace('<?', '< ?', $exception_chain);
+			$exception_chain = str_replace('<?', '< ?', $this->exception_chain);
 			$chain = "\t<exception_chain>{$exception_chain}</exception_chain>\n";
 		}
 
@@ -456,10 +475,9 @@ class errorHandler {
 	 * @param string $file Warning file
 	 * @param integer $line Warning line
 	 * @param ?array $trace The stack trace
-	 * @param string $exception_chain The list of chained exceptions, if any
 	 * @return bool returns false if no admin email is set
 	 */
-	function email_error($type, $message, $file, $line, $trace=null, $exception_chain='')
+	function email_error($type, $message, $file, $line, $trace=null)
 	{
 		global $mybb;
 
@@ -475,9 +493,9 @@ class errorHandler {
 
 		$chain = '';
 
-		if($exception_chain !== '')
+		if($this->exception_chain !== '')
 		{
-			$chain = "\nException Chain:\n{$exception_chain}";
+			$chain = "\nException Chain:\n{$this->exception_chain}";
 		}
 
 		$trace = $this->generate_backtrace(false, trace: $trace);
@@ -505,9 +523,8 @@ class errorHandler {
 	 * @param string $file
 	 * @param int $line
 	 * @param ?array $trace The stack trace
-	 * @param string $exception_chain The list of chained exceptions, if any
 	 */
-	function output_error($type, $message, $file, $line, $trace=null, $exception_chain='')
+	function output_error($type, $message, $file, $line, $trace=null)
 	{
 		global $mybb, $parser, $lang;
 
@@ -580,9 +597,9 @@ class errorHandler {
 				}
 			}
 
-			if($exception_chain !== '')
+			if($this->exception_chain !== '')
 			{
-				$data['Exception Chain'] = $exception_chain;
+				$data['Exception Chain'] = $this->exception_chain;
 			}
 
 			if(!in_array($type, $this->mybb_error_types))
