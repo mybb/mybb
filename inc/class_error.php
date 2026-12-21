@@ -45,6 +45,13 @@ if(!defined("E_USER_DEPRECATED"))
 class errorHandler {
 
 	/**
+	 * The chain of exceptions being reported, if any
+	 *
+	 * @var string
+	 */
+	private $exception_chain = '';
+
+	/**
 	 * Array of all of the error types
 	 *
 	 * @var array
@@ -168,6 +175,34 @@ class errorHandler {
 	 */
 	function exception_callback(Throwable $exception): void
 	{
+		$previous_chain = $this->exception_chain;
+		$this->exception_chain = $this->get_exception_chain($exception);
+
+		try
+		{
+			$this->handle_exception($exception);
+		}
+		finally
+		{
+			$this->exception_chain = $previous_chain;
+		}
+	}
+
+	/**
+	 * Reports an exception through error().
+	 */
+	private function handle_exception(Throwable $exception): void
+	{
+		if (
+			str_starts_with(
+				$exception->getMessage(),
+				'An exception has been thrown during the rendering of a template',
+			) &&
+			$exception->getPrevious()
+		) {
+			$exception = $exception->getPrevious();
+		}
+
 		if ($exception instanceof DbException)
 		{
 			$this->error(
@@ -182,16 +217,6 @@ class errorHandler {
 		}
 		else
 		{
-			if (
-				str_starts_with(
-					$exception->getMessage(),
-					'An exception has been thrown during the rendering of a template',
-				) &&
-				$exception->getPrevious()
-			) {
-				$exception = $exception->getPrevious();
-			}
-
 			$this->error(
 				MYBB_UNCAUGHT_EXCEPTION,
 				$exception::class.': '.$exception->getMessage(),
@@ -200,6 +225,32 @@ class errorHandler {
 				trace: $exception->getTrace(),
 			);
 		}
+	}
+
+	/**
+	 * Lists an exception and the exceptions that caused it, outermost first.
+	 *
+	 * @param Throwable $exception The outermost exception
+	 * @return string One line per exception, or an empty string if there is no previous exception
+	 */
+	private function get_exception_chain(Throwable $exception): string
+	{
+		if(!$exception->getPrevious())
+		{
+			return '';
+		}
+
+		$lines = array();
+		$index = 0;
+		while($exception)
+		{
+			$file = str_replace(MYBB_ROOT, "", $exception->getFile());
+			$lines[] = "#{$index} ".$exception::class.': '.$exception->getMessage()." ({$file}:{$exception->getLine()})";
+			$index++;
+			$exception = $exception->getPrevious();
+		}
+
+		return implode("\n", $lines);
 	}
 
 	/**
@@ -377,6 +428,14 @@ class errorHandler {
 		// Do not log something that might be executable
 		$message = str_replace('<?', '< ?', $message);
 
+		$chain = '';
+
+		if($this->exception_chain !== '')
+		{
+			$exception_chain = str_replace('<?', '< ?', $this->exception_chain);
+			$chain = "\t<exception_chain>{$exception_chain}</exception_chain>\n";
+		}
+
 		$back_trace = $this->generate_backtrace(false, 2, trace: $trace);
 
 		if($back_trace)
@@ -391,6 +450,7 @@ class errorHandler {
 		$error_data .= "\t<type>".$type."</type>\n";
 		$error_data .= "\t<friendly_type>".$this->error_types[$type]."</friendly_type>\n";
 		$error_data .= "\t<message>".$message."</message>\n";
+		$error_data .= $chain;
 		$error_data .= $back_trace;
 		$error_data .= "</error>\n\n";
 
@@ -431,6 +491,13 @@ class errorHandler {
 			$message = "SQL Error: {$message['error_no']} - {$message['error']}\nQuery: {$message['query']}";
 		}
 
+		$chain = '';
+
+		if($this->exception_chain !== '')
+		{
+			$chain = "\nException Chain:\n{$this->exception_chain}";
+		}
+
 		$trace = $this->generate_backtrace(false, trace: $trace);
 
 		if($trace)
@@ -443,7 +510,7 @@ class errorHandler {
 			$back_trace = '';
 		}
 
-		$message = "Your copy of MyBB running on {$mybb->settings['bbname']} ({$mybb->settings['bburl']}) has experienced an error. Details of the error include:\n---\nType: $type\nFile: $file (Line no. $line)\nMessage\n$message{$back_trace}";
+		$message = "Your copy of MyBB running on {$mybb->settings['bbname']} ({$mybb->settings['bburl']}) has experienced an error. Details of the error include:\n---\nType: $type\nFile: $file (Line no. $line)\nMessage\n$message{$chain}{$back_trace}";
 
 		@my_mail($mybb->settings['adminemail'], "MyBB error on {$mybb->settings['bbname']}", $message, $mybb->settings['adminemail']);
 
@@ -528,6 +595,11 @@ class errorHandler {
 						$data['Code'] = $code;
 					}
 				}
+			}
+
+			if($this->exception_chain !== '')
+			{
+				$data['Exception Chain'] = $this->exception_chain;
 			}
 
 			if(!in_array($type, $this->mybb_error_types))
@@ -623,7 +695,11 @@ class errorHandler {
 
 				foreach($data as $key => $value)
 				{
-					if(!in_array($key, ['Installation State', 'Code', 'Backtrace']))
+					if($key === 'Exception Chain')
+					{
+						$value = nl2br(htmlspecialchars_uni($value));
+					}
+					elseif(!in_array($key, ['Installation State', 'Code', 'Backtrace']))
 					{
 						$value = htmlspecialchars_uni($value);
 					}
