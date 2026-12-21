@@ -689,7 +689,7 @@ if($has_announcements == true)
 		}
 
 		$announcement['announcementlink'] = get_announcement_link($announcement['aid']);
-		$announcement['subject'] = $parser->parse_badwords($announcement['subject']);
+		$announcement['subject'] = htmlspecialchars_uni($parser->parse_badwords($announcement['subject']));
 		$announcement['postdate'] = my_date('relative', $announcement['startdate']);
 
 		$announcement['username'] = htmlspecialchars_uni($announcement['username']);
