@@ -229,6 +229,7 @@ class ErrorHandlerTest extends TestCase
                 return parent::error($type, $message, $file, $line, $allow_output, $trace);
             }
 
+            // phpcs:disable PSR1.Methods.CamelCapsMethodName.NotCamelCaps -- overrides errorHandler's legacy method names
             public function log_error($type, $message, $file, $line, $trace = null)
             {
                 $this->seen[] = 'log_error';
@@ -243,6 +244,7 @@ class ErrorHandlerTest extends TestCase
             {
                 $this->seen[] = 'output_error';
             }
+            // phpcs:enable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
         };
 
         global $mybb;
