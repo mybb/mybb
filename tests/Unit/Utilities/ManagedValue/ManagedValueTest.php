@@ -11,6 +11,7 @@ use Mockery\Adapter\Phpunit\MockeryTestCase;
 use MyBB\Utilities\ManagedValue\ManagedValue;
 use MyBB\Utilities\ManagedValue\NestedStoreInterface;
 use MyBB\Utilities\ManagedValue\Repository;
+use MyBB\Utilities\Stopwatch\Stopwatch;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -632,6 +633,22 @@ class ManagedValueTest extends MockeryTestCase
             false,
             $managedValue->load(),
         );
+    }
+
+    public function testStopwatchWithNoSetStore(): void
+    {
+        $stopwatch = new Stopwatch();
+        $managedValue = new ManagedValue(stopwatch: $stopwatch);
+
+        $managedValue->withBuild(fn () => 'built');
+
+        self::assertSame('built', $managedValue->get());
+
+        $events = $stopwatch->getEvents('managedValue.build');
+
+        self::assertCount(1, $events);
+        self::assertSame(['#' . spl_object_id($managedValue)], array_keys($events));
+        self::assertCount(1, reset($events)->getPeriods());
     }
 
     public function testInstantiationWithStoreWithoutPathException(): void

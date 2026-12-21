@@ -295,4 +295,81 @@ final class HookManagerTest extends TestCase
         $this->assertEquals('hello', $y);
         $this->assertEmpty($plugins->getCurrentHook());
     }
+
+    public function testAddHookWithSameMethodOfDifferentInstances()
+    {
+        $hookName = 'plugin_system_test_test_addHook_same_method_different_instances';
+        $plugins = new HookManager();
+        $class = new class {
+            public int $runs = 0;
+
+            public function test()
+            {
+                $this->runs++;
+            }
+        };
+        $first = new $class();
+        $second = new $class();
+        $this->assertTrue($plugins->addHook($hookName, [$first, 'test']));
+        $this->assertTrue($plugins->addHook($hookName, [$second, 'test']));
+        $this->assertFalse($plugins->addHook($hookName, [$first, 'test']));
+        $plugins->runHooks($hookName);
+        $this->assertSame(1, $first->runs);
+        $this->assertSame(1, $second->runs);
+    }
+
+    public function testRemoveHookWithClassMethodKeepsOtherInstances()
+    {
+        $hookName = 'plugin_system_test_test_removeHook_class_method_other_instances';
+        $plugins = new HookManager();
+        $class = new class {
+            public int $runs = 0;
+
+            public function test()
+            {
+                $this->runs++;
+            }
+        };
+        $first = new $class();
+        $second = new $class();
+        $this->assertTrue($plugins->addHook($hookName, [$first, 'test']));
+        $this->assertTrue($plugins->addHook($hookName, [$second, 'test']));
+        $this->assertTrue($plugins->removeHook($hookName, [$first, 'test']));
+        $plugins->runHooks($hookName);
+        $this->assertSame(0, $first->runs);
+        $this->assertSame(1, $second->runs);
+    }
+
+    public function testClosureHookKeyIsNonNumeric()
+    {
+        $hookName = 'plugin_system_test_test_closure_key_non_numeric';
+        $plugins = new HookManager();
+        $func = function () {
+        };
+        $this->assertTrue($plugins->addHook($hookName, $func));
+        $keys = array_keys($plugins->getHooks()[$hookName][10]);
+        $this->assertSame(['#' . spl_object_id($func)], $keys);
+    }
+
+    public function testRemoveClosureHookSurvivesArrayMerge()
+    {
+        $hookName = 'plugin_system_test_test_closure_array_merge';
+        $plugins = new HookManager();
+        $didRun = false;
+        $func = function () use (&$didRun) {
+            $didRun = true;
+        };
+        $this->assertTrue($plugins->addHook($hookName, $func));
+
+        // Simulate array_merge(), which renumbers integer keys but keeps string keys.
+        $merged = array_merge($plugins->getHooks()[$hookName][10], []);
+        $this->assertSame(['#' . spl_object_id($func)], array_keys($merged));
+
+        // Re-adding the same closure is still detected as a duplicate, and removal works.
+        $this->assertFalse($plugins->addHook($hookName, $func));
+        $this->assertTrue($plugins->removeHook($hookName, $func));
+        $plugins->runHooks($hookName);
+        $this->assertFalse($didRun);
+        $this->assertEmpty($plugins->getHooks()[$hookName][10] ?? []);
+    }
 }

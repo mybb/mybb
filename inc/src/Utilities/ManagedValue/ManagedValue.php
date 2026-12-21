@@ -724,7 +724,7 @@ class ManagedValue
                 ) .
                 implode(' → ', $this->path ?? []);
         } else {
-            return spl_object_hash($this);
+            return '#' . spl_object_id($this);
         }
     }
 }
