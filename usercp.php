@@ -2779,6 +2779,7 @@ if($mybb->input['action'] == "drafts")
 			{ // We're looking at a draft post
 				$draft['editurl'] = "newreply.php?action=editdraft&amp;pid={$draft['pid']}";
 				$draft['type'] = 'post';
+				$draft['id'] = $draft['pid'];
 			}
 			else
 			{
@@ -2786,6 +2787,7 @@ if($mybb->input['action'] == "drafts")
 				{ // We're looking at a draft thread
 					$draft['editurl'] = "newthread.php?action=editdraft&amp;tid={$draft['tid']}";
 					$draft['type'] = 'thread';
+					$draft['id'] = $draft['tid'];
 				}
 			}
 
