@@ -1160,7 +1160,7 @@ function perform_search_mysql($search)
 	}
 	$post_usersql = '';
 	$thread_usersql = '';
-	if($search['author'])
+	if(!empty($search['author']))
 	{
 		$userids = array();
 		$search['author'] = my_strtolower($search['author']);
@@ -1203,7 +1203,7 @@ function perform_search_mysql($search)
 		}
 	}
 	$datecut = $post_datecut = $thread_datecut = '';
-	if($search['postdate'])
+	if(!empty($search['postdate']))
 	{
 		if($search['pddir'] == 0)
 		{
@@ -1221,7 +1221,7 @@ function perform_search_mysql($search)
 	}
 
 	$thread_replycut = '';
-	if($search['numreplies'] != '' && $search['findthreadst'])
+	if(!empty($search['numreplies']) && $search['findthreadst'])
 	{
 		if((int)$search['findthreadst'] == 1)
 		{
