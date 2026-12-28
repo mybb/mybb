@@ -385,7 +385,7 @@ elseif($mybb->input['action'] == "help")
 		");
 
 		$helpdoc = $db->fetch_array($query);
-		if($helpdoc['section'] != 0 && $helpdoc['enabled'] != 0)
+		if($helpdoc && $helpdoc['section'] != 0 && $helpdoc['enabled'] != 0)
 		{
 			$plugins->run_hooks("misc_help_helpdoc_start");
 
