@@ -2014,10 +2014,10 @@ if($mybb->input['action'] == "delete")
 			default:
 				$query = $db->simple_select("forums", "*", "CONCAT(',', parentlist, ',') LIKE '%,$fid,%'");
 		}
-		while($forum = $db->fetch_array($query))
+		while($subforum = $db->fetch_array($query))
 		{
-			$fids[$forum['fid']] = $fid;
-			$delquery .= " OR fid='{$forum['fid']}'";
+			$fids[$subforum['fid']] = $fid;
+			$delquery .= " OR fid='{$subforum['fid']}'";
 		}
 
 		require_once MYBB_ROOT.'inc/class_moderation.php';
@@ -2080,7 +2080,7 @@ if($mybb->input['action'] == "delete")
 		$cache->update_forumsdisplay();
 
 		// Log admin action
-		log_admin_action($forum_info['fid'], $forum_info['name']);
+		log_admin_action($forum['fid'], $forum['name']);
 
 		flash_message($lang->success_forum_deleted, 'success');
 		admin_redirect("index.php?module=forum-management");
