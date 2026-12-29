@@ -248,6 +248,26 @@ test<br />
         }
     }
 
+    public function testSizeIntegerMyCodeWithNestedContent()
+    {
+        $tests = [
+            '[size=20][b]test[/b][/size]' =>
+                '<span style="font-size: 20pt;" class="mycode_size"><span style="font-weight: bold;" class="mycode_b">test</span></span>',
+            '[size=20][url=https://example.com]test[/url][/size]' =>
+                '<span style="font-size: 20pt;" class="mycode_size"><a href="https://example.com" target="_blank" rel="noopener" class="mycode_url">test</a></span>',
+            '[size=20]<b>test</b>[/size]' =>
+                '<span style="font-size: 20pt;" class="mycode_size">&lt;b&gt;test&lt;/b&gt;</span>',
+        ];
+
+        foreach ($tests as $input => $expected) {
+            $actual = $this->parser->parse_message($input, [
+                'allow_mycode' => true,
+            ]);
+
+            $this->assertEquals($expected, $actual);
+        }
+    }
+
     public function testSimpleColourMyCodes()
     {
         $colours = [
